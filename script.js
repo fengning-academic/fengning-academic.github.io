@@ -160,6 +160,9 @@ const applyLanguage = (language) => {
   languageLabel.textContent = useChinese ? "EN" : "中文";
   languageToggle.setAttribute("aria-label", useChinese ? "Switch to English" : "切换至中文");
   languageToggle.dataset.language = useChinese ? "zh" : "en";
+  document.querySelectorAll("[data-publication-pagination]").forEach((navigation) => {
+    navigation.setAttribute("aria-label", useChinese ? "成果分页" : "Publication pages");
+  });
   storeLanguage(useChinese ? "zh" : "en");
 };
 
@@ -167,10 +170,101 @@ applyLanguage(readStoredLanguage() === "zh" ? "zh" : "en");
 
 languageToggle?.addEventListener("click", () => {
   applyLanguage(languageToggle.dataset.language === "zh" ? "en" : "zh");
+  const useChinese = document.documentElement.lang === "zh-CN";
+  document.querySelectorAll("[data-pagination-control]").forEach((control) => {
+    const type = control.dataset.paginationControl;
+    if (type === "previous") control.setAttribute("aria-label", useChinese ? "上一页" : "Previous page");
+    if (type === "next") control.setAttribute("aria-label", useChinese ? "下一页" : "Next page");
+    if (type === "page") {
+      const page = control.dataset.page;
+      control.setAttribute("aria-label", useChinese ? `第 ${page} 页` : `Page ${page}`);
+    }
+  });
 });
 
 const publicationTabs = [...document.querySelectorAll("[data-publication-tab]")];
 const publicationPanels = [...document.querySelectorAll("[data-publication-panel]")];
+const publicationsPerPage = 5;
+
+const paginationLabels = () =>
+  document.documentElement.lang === "zh-CN"
+    ? { navigation: "成果分页", previous: "上一页", next: "下一页", page: (number) => `第 ${number} 页` }
+    : { navigation: "Publication pages", previous: "Previous page", next: "Next page", page: (number) => `Page ${number}` };
+
+const createPaginationButton = (panel, page, currentPage, pageCount, kind) => {
+  const labels = paginationLabels();
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = kind === "page" ? "pagination-page" : "pagination-arrow";
+  button.dataset.paginationControl = kind;
+
+  if (kind === "previous" || kind === "next") {
+    const isPrevious = kind === "previous";
+    button.textContent = isPrevious ? "‹" : "›";
+    button.setAttribute("aria-label", isPrevious ? labels.previous : labels.next);
+    button.disabled = isPrevious ? currentPage === 1 : currentPage === pageCount;
+    page = isPrevious ? currentPage - 1 : currentPage + 1;
+  } else {
+    button.textContent = String(page);
+    button.dataset.page = String(page);
+    button.setAttribute("aria-label", labels.page(page));
+    if (page === currentPage) {
+      button.setAttribute("aria-current", "page");
+      button.disabled = true;
+    }
+  }
+
+  if (!button.disabled) {
+    button.addEventListener("click", () => renderPublicationPanel(panel, page, true));
+  }
+  return button;
+};
+
+const renderPublicationPanel = (panel, requestedPage = 1, scrollToResults = false) => {
+  const entries = [...panel.querySelectorAll(".publication-list > .publication")];
+  const pageCount = Math.max(1, Math.ceil(entries.length / publicationsPerPage));
+  const currentPage = Math.min(Math.max(1, requestedPage), pageCount);
+  const firstIndex = (currentPage - 1) * publicationsPerPage;
+  const navigation = panel.querySelector("[data-publication-pagination]");
+
+  entries.forEach((entry, index) => {
+    entry.hidden = index < firstIndex || index >= firstIndex + publicationsPerPage;
+  });
+
+  if (!navigation) return;
+  navigation.replaceChildren();
+  navigation.setAttribute("aria-label", paginationLabels().navigation);
+  navigation.append(createPaginationButton(panel, currentPage - 1, currentPage, pageCount, "previous"));
+
+  const visiblePages = new Set([1, pageCount]);
+  for (let number = Math.max(1, currentPage - 1); number <= Math.min(pageCount, currentPage + 1); number += 1) {
+    visiblePages.add(number);
+  }
+
+  let previousPage = 0;
+  [...visiblePages].sort((a, b) => a - b).forEach((number) => {
+    if (previousPage && number - previousPage > 1) {
+      const ellipsis = document.createElement("span");
+      ellipsis.className = "pagination-ellipsis";
+      ellipsis.setAttribute("aria-hidden", "true");
+      ellipsis.textContent = "…";
+      navigation.append(ellipsis);
+    }
+    navigation.append(createPaginationButton(panel, number, currentPage, pageCount, "page"));
+    previousPage = number;
+  });
+
+  navigation.append(createPaginationButton(panel, currentPage + 1, currentPage, pageCount, "next"));
+
+  if (scrollToResults) {
+    entries[firstIndex]?.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      block: "start",
+    });
+  }
+};
+
+publicationPanels.forEach((panel) => renderPublicationPanel(panel));
 
 publicationTabs.forEach((tab) => {
   tab.addEventListener("click", () => {

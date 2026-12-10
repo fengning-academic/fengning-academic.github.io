@@ -1123,6 +1123,57 @@ a:focus-visible {
   border-top: 0;
 }
 
+.publication-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  margin-top: 0.75rem;
+  padding: 0.65rem 0 0.15rem;
+  border-top: 1px solid var(--line);
+  color: var(--ink-soft);
+}
+
+.publication-pagination button {
+  display: inline-grid;
+  min-width: 2rem;
+  height: 2.25rem;
+  place-items: center;
+  padding: 0 0.25rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--ink-soft);
+  background: transparent;
+  font: 700 0.88rem/1 var(--sans);
+  cursor: pointer;
+  transition: color 160ms ease, border-color 160ms ease;
+}
+
+.publication-pagination button:hover:not(:disabled) {
+  color: var(--ink);
+}
+
+.publication-pagination button[aria-current="page"] {
+  border-bottom-color: var(--ink);
+  color: var(--ink);
+}
+
+.publication-pagination button:disabled {
+  color: var(--ink-faint);
+  cursor: default;
+}
+
+.publication-pagination button:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 3px;
+}
+
+.pagination-ellipsis {
+  padding: 0 0.1rem;
+  color: var(--ink-faint);
+}
+
 .publication-empty {
   display: grid;
   grid-template-columns: 110px minmax(0, 1fr);
@@ -1169,6 +1220,11 @@ html[lang="zh-CN"] .contact-links a {
   gap: clamp(1rem, 2vw, 2rem);
   padding: 1rem 0;
   border-bottom: 1px solid var(--line);
+  scroll-margin-top: 6rem;
+}
+
+.publication[hidden] {
+  display: none;
 }
 
 .publication-year {
